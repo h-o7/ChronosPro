@@ -47,6 +47,30 @@ const RESOLUTION_PRESETS = [
   { label: 'Square', width: 1080, height: 1080 },
 ];
 
+/** Array of supported frame rate values including slow slideshow speeds (10s to 1s per photo) and standard FPS */
+const FPS_STEPS = [
+  1 / 10,  // 10s per photo
+  1 / 9,   // 9s per photo
+  1 / 8,   // 8s per photo
+  1 / 7,   // 7s per photo
+  1 / 6,   // 6s per photo
+  1 / 5,   // 5s per photo
+  1 / 4,   // 4s per photo
+  1 / 3,   // 3s per photo
+  1 / 2,   // 2s per photo
+  1,       // 1s per photo (1 FPS)
+  2, 3, 4, 5, 8, 10, 12, 15, 20, 24, 30, 45, 60
+];
+
+/** Quick preset buttons for common video speeds and pacing */
+const FPS_PRESETS = [
+  { value: 1, label: '1 FPS' },
+  { value: 15, label: '15 FPS' },
+  { value: 24, label: '24 Cinema' },
+  { value: 30, label: '30 FPS' },
+  { value: 60, label: '60 FPS' },
+];
+
 export default function ControlPanel({
   settings,
   onChangeSettings,
@@ -56,6 +80,13 @@ export default function ControlPanel({
   hasFrames,
 }: ControlPanelProps) {
   
+  /**
+   * Finds the closest matching index in FPS_STEPS for the current frame rate setting
+   */
+  const currentFpsIndex = FPS_STEPS.reduce((closestIdx, val, idx) => {
+    return Math.abs(val - settings.frameRate) < Math.abs(FPS_STEPS[closestIdx] - settings.frameRate) ? idx : closestIdx;
+  }, 0);
+
   /**
    * Safe individual state updater for ExportSettings object fields.
    * Leverages TypeScript generics to enforce strict key-value pairs matches.
@@ -100,29 +131,66 @@ export default function ControlPanel({
         <h2 className="text-xs font-bold text-zinc-300 uppercase tracking-wider font-mono">Export Settings</h2>
       </div>
 
-      {/* Frame Rate Configuration Slider */}
+      {/* Frame Rate Configuration & Pacing */}
       <div className="space-y-3">
         <div className="flex justify-between items-center">
-          <label className="text-sm text-zinc-200">Frame Rate</label>
+          <label className="text-sm text-zinc-200">Frame Rate &amp; Pacing</label>
           <span className="px-2 py-0.5 bg-blue-950/40 text-blue-400 font-mono text-xs font-bold rounded border border-blue-900/40">
-            {settings.frameRate} FPS
+            {settings.frameRate < 1
+              ? `${Math.round(1 / settings.frameRate)}s / photo (${settings.frameRate < 0.1 ? settings.frameRate.toFixed(2) : Number(settings.frameRate.toFixed(3))} FPS)`
+              : `${settings.frameRate} FPS`}
           </span>
         </div>
+
+        {/* Quick Pacing / FPS Preset Buttons */}
+        <div className="grid grid-cols-5 gap-1.5">
+          {FPS_PRESETS.map((preset) => {
+            const isSelected = Math.abs(settings.frameRate - preset.value) < 0.005;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => updateSetting('frameRate', preset.value)}
+                className={`py-1 px-1 rounded text-[10px] font-mono font-semibold border transition cursor-pointer text-center ${
+                  isSelected
+                    ? 'bg-blue-600 border-blue-500 text-white shadow-sm'
+                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-850'
+                }`}
+                title={preset.value < 1 ? `Displays each photo for ${Math.round(1 / preset.value)} seconds` : `${preset.value} frames per second`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
         <input
           type="range"
-          min={1}
-          max={60}
-          value={settings.frameRate}
-          onChange={(e) => updateSetting('frameRate', parseInt(e.target.value, 10))}
+          min={0}
+          max={FPS_STEPS.length - 1}
+          step={1}
+          value={currentFpsIndex}
+          onChange={(e) => {
+            const idx = parseInt(e.target.value, 10);
+            updateSetting('frameRate', FPS_STEPS[idx]);
+          }}
           className="w-full h-2 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer appearance-none accent-blue-500 hover:bg-zinc-700 transition-all focus:outline-none"
           id="framerate-slider"
         />
+        
         <div className="flex justify-between text-[11px] text-zinc-400 font-mono">
-          <span>1 FPS</span>
-          <span>24 FPS (Cinema)</span>
-          <span>30 FPS (Standard)</span>
+          <span>10s (0.1 FPS)</span>
+          <span>5s</span>
+          <span>1s (1 FPS)</span>
+          <span>24 Cinema</span>
           <span>60 FPS</span>
         </div>
+
+        <p className="text-[11px] text-zinc-400 leading-normal">
+          {settings.frameRate < 1
+            ? `Slow slideshow pace: Each photo will remain visible for ${Math.round(1 / settings.frameRate)} seconds.`
+            : `Standard video pace: Renders ${settings.frameRate} frames per second.`}
+        </p>
       </div>
 
       {/* Speed Multiplier Segment Box */}

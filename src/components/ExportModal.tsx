@@ -294,7 +294,16 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
 
       addLog(`Initializing MediaRecorder encoding stream. Codec: ${selectedMimeType}. Target resolution: ${targetWidth}x${targetHeight}.`, 'info');
 
-      // Capture standard frame stream
+      // Preload all sequence frame images into RAM before recording to eliminate disk/URL load latency
+      addLog(`Preloading ${filteredFrames.length} sequence frames into RAM...`, 'info');
+      const preloadedImages = await preloadFrameImages(filteredFrames);
+
+      // Draw initial frame onto canvas before starting stream capture
+      if (filteredFrames.length > 0 && preloadedImages[0]) {
+        drawPreloadedImageToCanvas(preloadedImages[0], filteredFrames[0], canvas, ctx);
+      }
+
+      // Capture stream using target frame rate
       const fps = settings.frameRate;
       const stream = canvas.captureStream(fps);
       activeStreamRef.current = stream;
@@ -334,35 +343,11 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
         };
       });
 
-      // Warm up and start recording
+      // Start recording stream
       mediaRecorder.start();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
-      // Draw first frame immediately to establish the stream keyframe
-      if (filteredFrames.length > 0) {
-        const firstFrame = filteredFrames[0];
-        addLog(`Injecting stream base keyframe: "${firstFrame.name}" (${firstFrame.width || 'unknown'}x${firstFrame.height || 'unknown'})`, 'info');
-        const firstImg = await new Promise<HTMLImageElement>((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(img);
-          img.src = firstFrame.previewUrl;
-        });
-
-        drawPreloadedImageToCanvas(firstImg, firstFrame, canvas, ctx);
-        try {
-          ctx.getImageData(0, 0, 1, 1);
-        } catch (e) {
-          console.warn('GPU readback flush skipped', e);
-        }
-        const track = stream.getVideoTracks()[0];
-        if (track && 'requestFrame' in track) {
-          (track as any).requestFrame();
-        }
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      }
-
-      // Iterate through frames synchronously, loading and drawing each image one-by-one (memory safe!)
+      // Iterate through preloaded frames with exact frame rate duration
       const timeStep = 1000 / fps;
       for (let i = 0; i < filteredFrames.length; i++) {
         if (!isMountedRef.current) {
@@ -376,6 +361,7 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
         }
         setProgress(i + 1);
         const frame = filteredFrames[i];
+        const img = preloadedImages[i];
         
         if (i % 5 === 0 || i === filteredFrames.length - 1) {
           addLog(`[VIDEO] Encoding frame ${i + 1}/${filteredFrames.length}: "${frame.name}" (${frame.width || 'unknown'}x${frame.height || 'unknown'})`, 'info');
@@ -383,15 +369,9 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
 
         const startTime = Date.now();
 
-        // Load the image sequentially to maintain a tiny flat memory profile
-        const img = await new Promise<HTMLImageElement>((resolve) => {
-          const tempImg = new Image();
-          tempImg.onload = () => resolve(tempImg);
-          tempImg.onerror = () => resolve(tempImg); // continues gracefully
-          tempImg.src = frame.previewUrl;
-        });
-        
-        drawPreloadedImageToCanvas(img, frame, canvas, ctx);
+        if (img) {
+          drawPreloadedImageToCanvas(img, frame, canvas, ctx);
+        }
 
         // Force synchronous GPU rasterization flush so the frame is fully painted into the canvas stream buffer
         try {
@@ -409,20 +389,9 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
         const elapsed = Date.now() - startTime;
         const remainingDelay = Math.max(0, timeStep - elapsed);
 
-        // Wait precise interval matching target FPS, while forcing browser paint-loop cycle to flush
-        await new Promise((resolve) => {
-          let resolved = false;
-          const done = () => {
-            if (!resolved) {
-              resolved = true;
-              resolve(null);
-            }
-          };
-          requestAnimationFrame(() => {
-            setTimeout(done, Math.max(0, remainingDelay - 15)); // offset some execution time
-          });
-          setTimeout(done, remainingDelay); // fallback if backgrounded
-        });
+        if (remainingDelay > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remainingDelay));
+        }
       }
 
       // Safe pause so the browser has plenty of time to fully compress and flush final frames
@@ -543,12 +512,22 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
                     <dd className="text-zinc-200 uppercase font-bold">{settings.aspectRatio}</dd>
                   </div>
                   <div className="flex justify-between border-b border-zinc-900/60 pb-1.5 flex-row">
-                    <dt className="text-zinc-550">Frame Rate:</dt>
-                    <dd className="text-zinc-200 font-bold">{settings.frameRate} FPS</dd>
+                    <dt className="text-zinc-550">Frame Rate / Pacing:</dt>
+                    <dd className="text-zinc-200 font-bold">
+                      {settings.frameRate < 1
+                        ? `${Math.round(1 / settings.frameRate)}s/photo (${settings.frameRate < 0.1 ? settings.frameRate.toFixed(2) : Number(settings.frameRate.toFixed(3))} FPS)`
+                        : `${settings.frameRate} FPS`}
+                    </dd>
                   </div>
                   <div className="flex justify-between border-b border-zinc-900/60 pb-1.5 flex-row">
                     <dt className="text-zinc-550">Speed multiplier:</dt>
                     <dd className="text-zinc-200 font-bold">{settings.speedMultiplier}x</dd>
+                  </div>
+                  <div className="flex justify-between border-b border-zinc-900/60 pb-1.5 col-span-2 flex-row">
+                    <dt className="text-zinc-500">Est. Video Length:</dt>
+                    <dd className="text-blue-400 font-bold">
+                      {(filteredFrames.length / settings.frameRate).toFixed(1)} seconds
+                    </dd>
                   </div>
                   {settings.exportFormat !== 'frames-zip' && (
                     <div className="flex justify-between border-b border-zinc-900/60 pb-1.5 col-span-2 flex-row">

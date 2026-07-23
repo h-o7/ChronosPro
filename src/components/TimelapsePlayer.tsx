@@ -211,7 +211,7 @@ export default function TimelapsePlayer({
           PREVIEW WINDOW
         </span>
         <div className="text-[11px] font-mono text-zinc-400 bg-zinc-900/80 px-2.5 py-0.5 rounded-md border border-zinc-850">
-          Aspect Option: {settings.aspectRatio.toUpperCase()} • Res: {settings.resolutionWidth}x{settings.resolutionHeight}
+          Aspect Option: {settings.aspectRatio.toUpperCase()} • Res: {settings.resolutionWidth}x{settings.resolutionHeight} • {settings.frameRate < 1 ? `${Math.round(1 / settings.frameRate)}s/photo` : `${settings.frameRate} FPS`}
         </div>
       </div>
 
@@ -275,7 +275,9 @@ export default function TimelapsePlayer({
             Duration: <span className="text-blue-400 font-bold font-mono">{(frames.length / settings.frameRate).toFixed(1)}s</span>
           </p>
           <p className="text-[10px] text-zinc-400 mt-0.5">
-            {settings.frameRate} FPS COMPILATION
+            {settings.frameRate < 1
+              ? `${Math.round(1 / settings.frameRate)}s / PHOTO SLIDESHOW (${settings.frameRate < 0.1 ? settings.frameRate.toFixed(2) : Number(settings.frameRate.toFixed(3))} FPS)`
+              : `${settings.frameRate} FPS COMPILATION`}
           </p>
         </div>
 

@@ -18,10 +18,12 @@ ChronosPro Studio is fully deployed and accessible online in both development an
 
 *   **🔒 Complete Local Privacy**: Image parsing, rendering, and video assembly run entirely locally in the client-side browser context or the desktop app sandbox using standard canvas capturing APIs.
 *   **🔄 Persistent Multi-Tab Workspace**: Switch seamlessly between the **Timelapse Workspace**, the **HEIC Converter**, and the **Work Log Console** without losing any uploaded sequence frames or active conversion queues.
+*   **📥 Direct Drag & Drop Photo Import**: Append new images at any time by dropping photo files directly onto the active **Imported Assets / Timeline** section, avoiding extra menu navigation.
+*   **🖐️ Drag-to-Reorder Timeline Cards**: Custom-arrange sequence frames with interactive drag handles, or use one-click sorting by filename, EXIF date-taken, or sequence reversal.
 *   **💾 Offline Backup & Restore (Save/Import Workspace)**: Explicitly package, export, and download your entire active timeline state (including full base64-encoded file buffers, active logs, and custom profiles) as a `.json` backup file. Easily import this file at any time to recover your project in the event of browser/system crashes.
 *   **⚡ Built-in HEIC Batch Converter**: A high-performance, offline batch converter that translates raw HEIC/HEIF images (and compressed PNG, WEBP, BMP, etc.) into baseline JPEGs with customizable sub-sampling quality and resolution constraints.
 *   **📐 Resolution Safety & Aspect Auto-Correction**: Automatically detects discrepancies in photo dimensions. Includes an intelligent even-pixel resize algorithm to enforce exact codec specifications and prevent hardware video encoder crashes.
-*   **🏎️ Custom Speed Engine**: Adjust frame rate limits (FPS) and multiplier speeds (frame skipping or repeating) to match your desired timeline pace.
+*   **🏎️ Custom Speed & Slow Slideshow Engine**: Slide continuously from 10 seconds per photo all the way down to 1 second per photo (1 FPS) for slow slideshow pacing (10s, 9s, 8s, 7s, 6s, 5s, 4s, 3s, 2s, 1s), or ramp up to standard video frame rates (15, 24 Cinema, 30, and 60 FPS).
 *   **🎯 Multiple Aspect Ratios & Resizing**: Supports **Original (Match Source)**, **16:9 Cinema Wide**, **4:3 Vintage Film**, **1:1 Social Square**, and **9:16 Portrait Reel**, keeping your original dimensions cleanly centered.
 *   **🎛️ Three-Tier Visual Bitrate Profiles**:
     *   **Pristine / Lossless (95 Mbps Master)**: Absolute highest-fidelity. Designed for photographers who want the absolute closest match to original RAW/JPEG image detail.
@@ -106,8 +108,8 @@ The configuration specified in `package.json` compiles the following assets insi
 Follow these simple steps to construct high-quality timelapse clips from your pictures:
 
 ### Step 1: Upload Your Workspace Photos
-Drag and drop your sorted sequence images directly into the centered **Upload Box** or click on it to use your system's native file explorer. 
-* *Tip*: Ensure all frames are named sequentially (e.g., `img_001.jpg`, `img_002.jpg`) so that the timeline arranges them in order automatically.
+Drag and drop your sorted sequence images directly into the centered **Upload Box**, or drop files directly anywhere onto the **Imported Assets** timeline section at any time. You can also click the box or the inline **+ Add Photos** button to use your system's native file explorer.
+* *Tip*: Ensure all frames are named sequentially (e.g., `img_001.jpg`, `img_002.jpg`) for automatic chronological ordering, or reorder them manually inside the timeline.
 
 ### Step 2: Convert Unsupported HEIC Files
 If you have raw iPhone or Samsung photos captured in HEIC/HEIF, switch to the **HEIC Converter** tab:
@@ -117,14 +119,16 @@ If you have raw iPhone or Samsung photos captured in HEIC/HEIF, switch to the **
 4. Click **Start Batch Conversion** to transcode files fully offline.
 5. Save files directly into a local folder (using modern Web Directory Picker API) or download them as a ZIP, then add the converted JPEGs straight to your Timelapse Timeline!
 
-### Step 3: Manage the Timeline and Preview
-Use the bottom **Timeline Slider** to scan through individual frames. You can click on specific frames to preview details, rotate/flip/duplicate them individually, or hit the **Spacebar / Play Button** to watch the video playback animation in real-time.
+### Step 3: Manage the Timeline and Reorder Frames
+* **Reorder Manually**: Click and drag any photo card in the **Imported Assets** grid to reposition it anywhere in the sequence.
+* **Sort Controls**: Click **Sort by Name**, **Sort by Date (EXIF)**, or **Reverse All** for automatic sequence alignment.
+* **Frame Controls**: Click any frame card to preview details, rotate, flip, duplicate, or delete individual frames.
+* **Playback & Preview**: Hit the **Spacebar** or click the **Play Button** to review your animation in real-time.
 
-### Step 4: Choose Aspect Ratio and Dimensions
+### Step 4: Choose Frame Rate & Slideshow Pacing
 In the left **Control Panel**, you can:
-* Select **Original (Match Source)** to automatically adjust render dimensions to your image format.
-* Switch to other presets like **16:9** or **1:1**.
-* Set frame rates dynamically (e.g., `24 FPS`, `30 FPS`, `60 FPS`).
+* **Custom Pacing Slider**: Drag the slider continuously to pick any photo duration from **10s per photo down to 1s per photo** (10s, 9s, 8s, 7s, 6s, 5s, 4s, 3s, 2s, 1s) for slow photo slideshows, or select higher standard video frame rates (`15 FPS`, `24 Cinema`, `30 FPS`, `60 FPS`).
+* **Aspect Ratio**: Select **Original (Match Source)** to maintain your camera's exact photo aspect ratio, or choose presets like **16:9 Cinema Wide**, **1:1 Square**, or **9:16 Portrait Reel**.
 
 ### Step 5: Configure Output and Encoding Quality
 1. Verify the output format in the **Export Format** section: **WebM** (optimized browser video), **MP4** (universal compatibility), or **Frame ZIP** (perfect for sequential archival repackaging).

@@ -538,6 +538,11 @@ export default function App() {
     addLog(`Reversed current sequence frames timeline order.`, 'info');
   };
 
+  const handleReorderFrames = (newFrames: TimelapseFrame[]) => {
+    setFrames(newFrames);
+    addLog(`Reordered workspace sequence frames manually.`, 'info');
+  };
+
   if (!isSessionInitialized) {
     return (
       <div className="min-h-screen bg-[#060606] text-zinc-100 flex flex-col items-center justify-center font-sans antialiased" id="session-init-loader">
@@ -625,6 +630,8 @@ export default function App() {
                 onSortByFilename={handleSortByFilename}
                 onSortByDate={handleSortByDate}
                 onReverseAll={handleReverseAll}
+                onReorderFrames={handleReorderFrames}
+                onAddFiles={handleFilesSelected}
               />
 
               {/* Fast Drag additions zone if frames have already been uploaded */}
