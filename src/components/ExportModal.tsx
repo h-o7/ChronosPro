@@ -15,7 +15,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { TimelapseFrame, ExportSettings } from '../types';
-import { Play, Pause, XCircle, HardDriveDownload, Sparkles, CheckCircle2, Video, FileArchive, ShieldAlert } from 'lucide-react';
+import { Play, Pause, XCircle, HardDriveDownload, Sparkles, CheckCircle2, Video, FileArchive, ShieldAlert, AlertTriangle } from 'lucide-react';
 import JSZip from 'jszip';
 
 interface ExportModalProps {
@@ -303,9 +303,15 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
         drawPreloadedImageToCanvas(preloadedImages[0], filteredFrames[0], canvas, ctx);
       }
 
-      // Capture stream using target frame rate
-      const fps = settings.frameRate;
-      const stream = canvas.captureStream(fps);
+      // Use a standard video stream fps (e.g. 10 FPS for sub-10 FPS pacing, or settings.frameRate if >= 10 FPS)
+      // This prevents browser MediaRecorder sub-1 FPS timer phase misalignment where initial frames get double-duration (12-13s)
+      const exportFps = settings.frameRate < 10 ? 10 : settings.frameRate;
+      const ticksPerPhoto = settings.frameRate < 10 
+        ? Math.round((1 / settings.frameRate) * exportFps) 
+        : 1;
+      const tickDurationMs = 1000 / exportFps;
+
+      const stream = canvas.captureStream(exportFps);
       activeStreamRef.current = stream;
       const recordedChunks: Blob[] = [];
 
@@ -319,7 +325,7 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
         bps = 95000000; // 95 Mbps (Master lossless presentation rate)
       }
 
-      addLog(`Configured video stream compression rate to ${(bps / 1000000).toFixed(1)} Mbps.`, 'info');
+      addLog(`Configured video stream compression rate to ${(bps / 1000000).toFixed(1)} Mbps. Stream FPS: ${exportFps}.`, 'info');
 
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: selectedMimeType,
@@ -348,7 +354,6 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Iterate through preloaded frames with exact frame rate duration
-      const timeStep = 1000 / fps;
       for (let i = 0; i < filteredFrames.length; i++) {
         if (!isMountedRef.current) {
           // Abort process immediately and clear resources
@@ -367,8 +372,6 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
           addLog(`[VIDEO] Encoding frame ${i + 1}/${filteredFrames.length}: "${frame.name}" (${frame.width || 'unknown'}x${frame.height || 'unknown'})`, 'info');
         }
 
-        const startTime = Date.now();
-
         if (img) {
           drawPreloadedImageToCanvas(img, frame, canvas, ctx);
         }
@@ -380,17 +383,23 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
           console.warn('GPU readback flush skipped', e);
         }
 
-        // Trigger manual frame capture on the track if supported
         const track = stream.getVideoTracks()[0];
-        if (track && 'requestFrame' in track) {
-          (track as any).requestFrame();
-        }
-        
-        const elapsed = Date.now() - startTime;
-        const remainingDelay = Math.max(0, timeStep - elapsed);
 
-        if (remainingDelay > 0) {
-          await new Promise((resolve) => setTimeout(resolve, remainingDelay));
+        // Tick each photo for its exact duration (e.g., 6s = 60 ticks @ 100ms)
+        for (let t = 0; t < ticksPerPhoto; t++) {
+          if (!isMountedRef.current) return;
+          const tickStart = Date.now();
+
+          if (track && 'requestFrame' in track) {
+            (track as any).requestFrame();
+          }
+
+          const elapsed = Date.now() - tickStart;
+          const remainingDelay = Math.max(0, tickDurationMs - elapsed);
+
+          if (remainingDelay > 0) {
+            await new Promise((resolve) => setTimeout(resolve, remainingDelay));
+          }
         }
       }
 
@@ -605,6 +614,15 @@ export default function ExportModal({ isOpen, onClose, frames, settings, addLog 
                   className="bg-blue-500 h-2 rounded-full transition-all duration-150"
                   style={{ width: `${(progress / total) * 100}%` }}
                 ></div>
+              </div>
+
+              {/* Do Not Minimize Window Warning */}
+              <div className="p-3.5 bg-amber-950/40 border border-amber-800/60 rounded-xl flex items-start gap-3 text-left text-xs text-amber-200 leading-relaxed font-mono shadow-md">
+                <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5 animate-pulse" />
+                <div>
+                  <span className="font-bold text-amber-300 uppercase tracking-wide block mb-1">⚠️ Important: Keep Window Active &amp; Visible</span>
+                  Do not minimize the browser window or switch to another tab while recording. Browsers throttle canvas animation and timer loops when hidden or minimized, which can disrupt frame timing or cause encoding issues.
+                </div>
               </div>
 
               <p className="text-[11px] text-zinc-550 font-mono leading-normal">

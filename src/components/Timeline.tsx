@@ -12,7 +12,7 @@
 
 import React, { useState } from 'react';
 import { TimelapseFrame } from '../types';
-import { Trash2, AlertTriangle, Calendar, RefreshCw, FileText, GripVertical, Plus, UploadCloud } from 'lucide-react';
+import { Trash2, AlertTriangle, Calendar, RefreshCw, FileText, GripVertical, Plus, UploadCloud, Shuffle } from 'lucide-react';
 
 interface TimelineProps {
   /** The sequence of parsed timelapse frames */
@@ -29,6 +29,8 @@ interface TimelineProps {
   onSortByDate: (direction: 'asc' | 'desc') => void;
   /** Command to fully reverse the loaded timeline frame indexes list */
   onReverseAll: () => void;
+  /** Command to randomize/shuffle sequence items order */
+  onRandomizeAll?: () => void;
   /** Callback when user manually reorders frames via drag-and-drop */
   onReorderFrames?: (newFrames: TimelapseFrame[]) => void;
   /** Callback to add new files directly dropped onto the imported assets section */
@@ -43,6 +45,7 @@ export default function Timeline({
   onSortByFilename,
   onSortByDate,
   onReverseAll,
+  onRandomizeAll,
   onReorderFrames,
   onAddFiles,
 }: TimelineProps) {
@@ -210,12 +213,23 @@ export default function Timeline({
 
           <button
             onClick={onReverseAll}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition border border-zinc-805 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition border border-zinc-850 cursor-pointer"
             title="Reverse order of frames"
           >
             <RefreshCw className="w-3.5 h-3.5 text-zinc-400" />
             Reverse
           </button>
+
+          {onRandomizeAll && (
+            <button
+              onClick={onRandomizeAll}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition border border-zinc-850 cursor-pointer"
+              title="Randomize/shuffle sequence order"
+            >
+              <Shuffle className="w-3.5 h-3.5 text-zinc-400" />
+              Randomize
+            </button>
+          )}
         </div>
       </div>
 

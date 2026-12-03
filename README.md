@@ -121,7 +121,7 @@ If you have raw iPhone or Samsung photos captured in HEIC/HEIF, switch to the **
 
 ### Step 3: Manage the Timeline and Reorder Frames
 * **Reorder Manually**: Click and drag any photo card in the **Imported Assets** grid to reposition it anywhere in the sequence.
-* **Sort Controls**: Click **Sort by Name**, **Sort by Date (EXIF)**, or **Reverse All** for automatic sequence alignment.
+* **Sort Controls**: Click **Sort A-Z**, **Chronological**, **Reverse**, or **Randomize** to rearrange or shuffle your sequence.
 * **Frame Controls**: Click any frame card to preview details, rotate, flip, duplicate, or delete individual frames.
 * **Playback & Preview**: Hit the **Spacebar** or click the **Play Button** to review your animation in real-time.
 

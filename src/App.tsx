@@ -538,6 +538,19 @@ export default function App() {
     addLog(`Reversed current sequence frames timeline order.`, 'info');
   };
 
+  const handleRandomizeAll = () => {
+    setFrames((prev) => {
+      const shuffled = [...prev];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    });
+    setSelectedFrameIndex(0);
+    addLog(`Randomized workspace sequence frames order.`, 'info');
+  };
+
   const handleReorderFrames = (newFrames: TimelapseFrame[]) => {
     setFrames(newFrames);
     addLog(`Reordered workspace sequence frames manually.`, 'info');
@@ -630,6 +643,7 @@ export default function App() {
                 onSortByFilename={handleSortByFilename}
                 onSortByDate={handleSortByDate}
                 onReverseAll={handleReverseAll}
+                onRandomizeAll={handleRandomizeAll}
                 onReorderFrames={handleReorderFrames}
                 onAddFiles={handleFilesSelected}
               />
