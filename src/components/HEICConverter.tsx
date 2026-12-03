@@ -74,19 +74,19 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
     }
     return false;
   });
-  const [resizeWidth, setResizeWidth] = useState<number>(() => {
+  const [resizeWidth, setResizeWidth] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const val = sessionStorage.getItem('chronospro_heic_resize_width');
-      if (val) return parseInt(val, 10);
+      if (val && parseInt(val, 10) > 0) return val;
     }
-    return 1920;
+    return '1920';
   });
-  const [resizeHeight, setResizeHeight] = useState<number>(() => {
+  const [resizeHeight, setResizeHeight] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const val = sessionStorage.getItem('chronospro_heic_resize_height');
-      if (val) return parseInt(val, 10);
+      if (val && parseInt(val, 10) > 0) return val;
     }
-    return 1080;
+    return '1080';
   });
   const [resizeModeFit, setResizeModeFit] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -142,11 +142,17 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
   }, [resizeEnabled]);
 
   useEffect(() => {
-    sessionStorage.setItem('chronospro_heic_resize_width', resizeWidth.toString());
+    const parsed = parseInt(resizeWidth, 10);
+    if (parsed > 0) {
+      sessionStorage.setItem('chronospro_heic_resize_width', parsed.toString());
+    }
   }, [resizeWidth]);
 
   useEffect(() => {
-    sessionStorage.setItem('chronospro_heic_resize_height', resizeHeight.toString());
+    const parsed = parseInt(resizeHeight, 10);
+    if (parsed > 0) {
+      sessionStorage.setItem('chronospro_heic_resize_height', parsed.toString());
+    }
   }, [resizeHeight]);
 
   useEffect(() => {
@@ -241,6 +247,9 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
       
       let convertedBlob: Blob;
 
+      const targetResizeWidth = parseInt(resizeWidth, 10) || 0;
+      const targetResizeHeight = parseInt(resizeHeight, 10) || 0;
+
       if (isHeic) {
         logger.info('converter', `[${targetFile.name}] Parsing HEIC/HEIF container. Decoding pixel bitstream...`);
         // Step 1: Decode HEIC to JPG
@@ -248,12 +257,12 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
         logger.info('converter', `[${targetFile.name}] Decoded HEIC successfully. Sub-sampling quality set to ${(customQuality ?? quality) * 100}%`);
         
         // Step 2: Resize if enabled
-        if (resizeEnabled && resizeWidth > 0 && resizeHeight > 0) {
-          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting into bounding box: ${resizeWidth}x${resizeHeight}px (${resizeModeFit ? 'Letterbox/Contain' : 'Stretch/Fill'})`);
+        if (resizeEnabled && targetResizeWidth > 0 && targetResizeHeight > 0) {
+          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting into bounding box: ${targetResizeWidth}x${targetResizeHeight}px (${resizeModeFit ? 'Letterbox/Contain' : 'Stretch/Fill'})`);
           convertedBlob = await resizeImage(
             convertedBlob,
-            resizeWidth,
-            resizeHeight,
+            targetResizeWidth,
+            targetResizeHeight,
             resizeModeFit,
             customQuality ?? quality
           );
@@ -269,12 +278,12 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
         logger.info('converter', `[${targetFile.name}] Extracted ${formatSize(extracted.size)} preview JPEG. Re-transcoding & matching profile...`);
         
         // Step 2: Resize or compress
-        if (resizeEnabled && resizeWidth > 0 && resizeHeight > 0) {
-          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting raw preview to bounding box: ${resizeWidth}x${resizeHeight}px`);
+        if (resizeEnabled && targetResizeWidth > 0 && targetResizeHeight > 0) {
+          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting raw preview to bounding box: ${targetResizeWidth}x${targetResizeHeight}px`);
           convertedBlob = await resizeImage(
             extracted,
-            resizeWidth,
-            resizeHeight,
+            targetResizeWidth,
+            targetResizeHeight,
             resizeModeFit,
             customQuality ?? quality
           );
@@ -292,12 +301,12 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
         // For non-HEIC / standard format files (JPG, PNG, WEBP, BMP, AVIF, etc.):
         // We ALWAYS transcode standard images to JPEG (applying custom quality and/or resizing)
         logger.info('converter', `[${targetFile.name}] Loading standard web image format. Re-transcoding to baseline JPG container...`);
-        if (resizeEnabled && resizeWidth > 0 && resizeHeight > 0) {
-          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting standard image to bounding box: ${resizeWidth}x${resizeHeight}px`);
+        if (resizeEnabled && targetResizeWidth > 0 && targetResizeHeight > 0) {
+          logger.info('converter', `[${targetFile.name}] Resize filter active. Fitting standard image to bounding box: ${targetResizeWidth}x${targetResizeHeight}px`);
           convertedBlob = await resizeImage(
             targetBlob,
-            resizeWidth,
-            resizeHeight,
+            targetResizeWidth,
+            targetResizeHeight,
             resizeModeFit,
             customQuality ?? quality
           );
@@ -817,10 +826,21 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
                       <span className="text-[9px] font-mono text-zinc-500 font-bold">W</span>
                       <input
                         type="number"
-                        min="100"
+                        min="1"
                         max="10000"
+                        placeholder="1920"
                         value={resizeWidth}
-                        onChange={(e) => setResizeWidth(Math.max(100, parseInt(e.target.value) || 0))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '') {
+                            setResizeWidth('');
+                          } else {
+                            const num = parseInt(val, 10);
+                            if (!isNaN(num)) {
+                              setResizeWidth(Math.min(10000, Math.max(0, num)).toString());
+                            }
+                          }
+                        }}
                         disabled={isConvertingAll}
                         className="w-full text-right text-xs text-zinc-200 focus:outline-none bg-transparent font-mono"
                       />
@@ -830,10 +850,21 @@ export default function HEICConverter({ onImportToStudio }: HEICConverterProps) 
                       <span className="text-[9px] font-mono text-zinc-500 font-bold">H</span>
                       <input
                         type="number"
-                        min="100"
+                        min="1"
                         max="10000"
+                        placeholder="1080"
                         value={resizeHeight}
-                        onChange={(e) => setResizeHeight(Math.max(100, parseInt(e.target.value) || 0))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '') {
+                            setResizeHeight('');
+                          } else {
+                            const num = parseInt(val, 10);
+                            if (!isNaN(num)) {
+                              setResizeHeight(Math.min(10000, Math.max(0, num)).toString());
+                            }
+                          }
+                        }}
                         disabled={isConvertingAll}
                         className="w-full text-right text-xs text-zinc-200 focus:outline-none bg-transparent font-mono"
                       />
