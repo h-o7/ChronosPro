@@ -413,7 +413,7 @@ export default function App() {
 
       const backupData = {
         type: 'chronospro-workspace-backup',
-        version: '1.5.0',
+        version: '1.5.1',
         exportedAt: new Date().toISOString(),
         settings,
         activeTab,

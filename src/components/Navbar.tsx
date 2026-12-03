@@ -52,7 +52,7 @@ export default function Navbar({ totalFrames, onClearAll, onSaveWorkspace, onImp
         </div>
         <div>
           <h1 className="text-lg font-bold tracking-tight uppercase text-zinc-100 font-sans">
-            ChronosPro <span className="text-zinc-500 font-normal">v1.5</span>
+            ChronosPro <span className="text-zinc-500 font-normal">v1.5.1</span>
           </h1>
           <p className="text-[11px] text-zinc-400 font-mono tracking-wide uppercase">High-Speed Timelapse & Format Converter</p>
         </div>
