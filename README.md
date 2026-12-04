@@ -1,4 +1,4 @@
-# 🎬 ChronosPro Studio
+# 🎬 ChronosPro Studio `v1.5.1`
 
 ChronosPro Studio is a powerful, privacy-first, offline-ready desktop and web-based timelapse creator, video compiler, and HEIC batch converter. Built with **React 19**, **Vite**, **TypeScript**, and **Tailwind CSS**, and wrapped in an **Electron** desktop container, this comprehensive two-part application lets you seamlessly batch-convert raw HEIC/HEIF images and bundle high-resolution photo folders directly into beautifully-timed, visually stunning cinematic motion sequences entirely within your local browser sandbox or desktop environment.
 
@@ -21,7 +21,7 @@ ChronosPro Studio is fully deployed and accessible online in both development an
 *   **📥 Direct Drag & Drop Photo Import**: Append new images at any time by dropping photo files directly onto the active **Imported Assets / Timeline** section, avoiding extra menu navigation.
 *   **🖐️ Drag-to-Reorder Timeline Cards**: Custom-arrange sequence frames with interactive drag handles, or use one-click sorting by filename, EXIF date-taken, or sequence reversal.
 *   **💾 Offline Backup & Restore (Save/Import Workspace)**: Explicitly package, export, and download your entire active timeline state (including full base64-encoded file buffers, active logs, and custom profiles) as a `.json` backup file. Easily import this file at any time to recover your project in the event of browser/system crashes.
-*   **⚡ Built-in HEIC Batch Converter**: A high-performance, offline batch converter that translates raw HEIC/HEIF images (and compressed PNG, WEBP, BMP, etc.) into baseline JPEGs with customizable sub-sampling quality and resolution constraints.
+*   **⚡ Built-in HEIC Batch Converter**: A high-performance, offline batch converter that translates raw HEIC/HEIF, AVIF, RAW (`.nef`, `.dng`, `.cr2`, `.arw`), and standard images into baseline JPEGs with customizable JPEG quality and flexible pixel resizing (`1px`–`10,000px` in Fit or Stretch mode).
 *   **📐 Resolution Safety & Aspect Auto-Correction**: Automatically detects discrepancies in photo dimensions. Includes an intelligent even-pixel resize algorithm to enforce exact codec specifications and prevent hardware video encoder crashes.
 *   **🏎️ Custom Speed & Slow Slideshow Engine**: Slide continuously from 10 seconds per photo all the way down to 1 second per photo (1 FPS) for slow slideshow pacing (10s, 9s, 8s, 7s, 6s, 5s, 4s, 3s, 2s, 1s), or ramp up to standard video frame rates (15, 24 Cinema, 30, and 60 FPS).
 *   **🎯 Multiple Aspect Ratios & Resizing**: Supports **Original (Match Source)**, **16:9 Cinema Wide**, **4:3 Vintage Film**, **1:1 Social Square**, and **9:16 Portrait Reel**, keeping your original dimensions cleanly centered.
@@ -30,6 +30,14 @@ ChronosPro Studio is fully deployed and accessible online in both development an
     *   **High (45 Mbps Studio)**: Balanced full-HD/4K production quality with minimal compression artifacts.
     *   **Standard (5 Mbps Compact)**: Ideal for fast uploads, social media sharing, and lightweight email attachments.
 *   **📼 Flexible Formats**: Render and download directly to lossless-bounded **WebM**, container-wrapped **MP4**, or dynamic sequential **Frame ZIPs**.
+
+---
+
+## 📝 What's New in v1.5.1
+
+*   **Unrestricted Custom Pixel Resizing (HEIC Converter)**: Removed the forced `100px` minimum snap while typing in the `W` and `H` resize fields—fields can now be cleared freely and set to any custom pixel size (`1px`–`10,000px`).
+*   **Active Window Warning During Encoding**: Added a clear reminder inside the Timelapse Compiler modal not to minimize the window or switch tabs during video recording so browser canvas timers stay accurate.
+*   **Version Sync**: Updated application version, Navbar badge, and workspace `.json` backup metadata to `v1.5.1`.
 
 ---
 
@@ -115,9 +123,9 @@ Drag and drop your sorted sequence images directly into the centered **Upload Bo
 If you have raw iPhone or Samsung photos captured in HEIC/HEIF, switch to the **HEIC Converter** tab:
 1. Drag and drop your HEIC folder or selected HEIC files.
 2. Adjust the custom **JPEG Quality** slider (styled in visible slate-gray for easy adjustment).
-3. If desired, check **Enable Resizing** and select your output width/height.
+3. If desired, check **Enable Resizing**, choose **Fit (Ratio)** or **Stretch**, and enter your custom output width and height in pixels (`1`–`10,000 px`).
 4. Click **Start Batch Conversion** to transcode files fully offline.
-5. Save files directly into a local folder (using modern Web Directory Picker API) or download them as a ZIP, then add the converted JPEGs straight to your Timelapse Timeline!
+5. Save files directly into a local folder, download them as a ZIP, or click **Import Converted Photos to Timelapse** to send them straight to your Timelapse Timeline!
 
 ### Step 3: Manage the Timeline and Reorder Frames
 * **Reorder Manually**: Click and drag any photo card in the **Imported Assets** grid to reposition it anywhere in the sequence.
@@ -140,8 +148,8 @@ In the left **Control Panel**, you can:
 ### Step 6: Render and Download the Timelapse Video
 1. Click the large, green **Export Timelapse** button on the bottom layout. 
 2. Inside the rendering pop-up window, click **Start Export Process**.
-3. Watch the applet draw and compile every image in lock-step onto the video stream.
-4. Once completed, the download starts automatically, saving your crystal-clear timelapse video directly to your computer!
+3. Keep the application window **visible and active** (do not minimize or switch tabs) while the applet draws and compiles every image onto the video stream so frame timing stays accurate.
+4. Once completed, the download starts automatically, saving your crystal-clear timelapse video directly to your computer! Click **Close** to return to the workspace.
 
 ---
 
